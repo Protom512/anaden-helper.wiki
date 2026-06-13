@@ -11,6 +11,7 @@ ADB 経由で接続した Android 端末上の **アナザーエデン** を自�
 | **[[Architecture]]** | 6 crate の Cargo workspace 構成、Sense→Think→Act ループ、依存関係 |
 | **[[Quick-Start]]** | ビルド、テスト、デバイス接続、基本操作 |
 | **[[Tool-Reference]]** | `anaden` と `anaden-tool` の全コマンド詳細 |
+| **[[Template-Studio-Guide]]** | `anaden-studio` GUI の使い方。ROI 選択・ライブスコア・バッチ評価・ライブ ADB |
 | **[[Template-Guide]]** | テンプレート収集手順、ベストプラクティス、収集済み一覧 |
 | **[[Device-Notes]]** | Pixel 7a の実機情報、ADB の注意点、パフォーマンス測定 |
 | **[[Design-Decisions]]** | なぜ Rust か、なぜ imageproc か、ダウンスケール戦略 |
