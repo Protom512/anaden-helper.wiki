@@ -13,6 +13,7 @@ ADB 経由で接続した Android 端末上の **アナザーエデン** を自�
 | **[[Tool-Reference]]** | `anaden` と `anaden-tool` の全コマンド詳細 |
 | **[[Template-Studio-Guide]]** | `anaden-studio` GUI の使い方。ROI 選択・ライブスコア・バッチ評価・ライブ ADB |
 | **[[Template-Guide]]** | テンプレート収集手順、ベストプラクティス、収集済み一覧 |
+| **[[Performance]]** | **実測ベンチに基づく**「認識→アクション1秒以内」の達成結論・推奨設定・律速対策 |
 | **[[Device-Notes]]** | Pixel 7a の実機情報、ADB の注意点、パフォーマンス測定 |
 | **[[Design-Decisions]]** | なぜ Rust か、なぜ imageproc か、ダウンスケール戦略 |
 | **[[Future-Ideas]]** | Tiny LLM、YouTube 動画からの学習、ハイブリッド推論 |
