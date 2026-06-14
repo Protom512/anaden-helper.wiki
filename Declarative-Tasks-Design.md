@@ -1,6 +1,124 @@
 # anaden 宣言的タスク設計（TOMLパイプライン）
 
-MAAは `tasks.json` という宣言的JSONだけでタスク連鎖・分岐・終了・ループを表現し、C++コードを変更せずに操作フローを追加できる。anadenもこれをTOMLで再設計し、Rustコードの再コンパイルなしに新しいシーン・操作を追加できる仕組みを目指す。このページでは、タスクスキーマ・継承モデル・`algorithm` 戦略フィールド・`action`/`next` 遷移・具体例を順に示す。
+MAAは `tasks.json` という宣言的JSONだけでタスク連鎖・分岐・終了・ループを表現し、C++コードを変更せずに操作フローを追加できる。anadenもこれをTOMLで再設計し、Rustコードの再コンパイルなしに新しいシーン・操作を追加できる仕組みを目指す。
+
+> **実装状況**: 現在使用できるのは「[実装済み範囲](#実装済み範囲フラット-taskdeftask-008-縦スライス)」の **フラット `TaskDef`**（`sse`/`ccoeff`・5 Action・インライン action 推奨）のみ。このページの後半（`[task.<name>]` 名前空間・継承・サブテーブル・OCR/Feature 等）は **将来設計（未実装）** である。
+
+このページでは、タスクスキーマ・継承モデル・`algorithm` 戦略フィールド・`action`/`next` 遷移・具体例を順に示す。
+
+---
+
+## 実装済み範囲（フラット TaskDef・TASK-008 縦スライス）
+
+> **このセクションが現状そのもの。** 以下のページで「将来設計」として並ぶ `[task.<name>]` 名前空間・`base` 継承解決・`[transition]`/`[match]` サブテーブル・OCR/Feature/just_return は**未実装**。ユーザーが現在使用できるのは、ここに示す **フラット構造の `TaskDef`** だけである。
+
+### 実装の場所
+
+- `crates/anaden-vision/src/pipeline.rs` — `TaskDef` / `Action` / `Algorithm` / `load_pipeline` / `run_step`
+- `crates/anaden-engine/src/pipeline_runner.rs` — `PipelineState::tick` / `InputCommand`（状態機械本体）
+- `crates/anaden-cli/src/template_tool.rs` — `run-pipeline` サブコマンド（1ステップ実行・発火しない。[[Tool-Reference]] 参照）
+
+### スキーマ（フラット TaskDef）
+
+1つの TOML ファイル = 1つのタスク。全フィールドが **トップレベル（フラット）** で、名前空間やサブテーブルはない。`#[serde(deny_unknown_fields)]` により、未知キーは即座に読込エラー（`ParseFailed`）になる。
+
+実装済みフィールド（全てフラット）:
+
+| フィールド | 型 | 必須 | 既定値 | 備考 |
+|-----------|-----|:----:|--------|------|
+| `name` | 文字列 | ✓ | — | タスク識別子（`[task.<name>]` のテーブル名ではなくフラットキー） |
+| `state` | 文字列 | ✓ | — | 紐付ける状態キー文字列（GameState enum 直結は後段マッパ） |
+| `algorithm` | `sse`\|`ccoeff` | ✓ | — | 実装は2値のみ。`match_template`/`ocr`/`feature`/`just_return` は未実装 |
+| `template` | パス | ✓ | — | 単一テンプレート画像。相対パスは TOML 親ディレクトリ基準で絶対化。`templates`（複数）は未実装 |
+| `roi` | `[x,y,w,h]` | — | 全面（`None`） | 720p（幅1280）基準。`w`/`h` が 0 なら全面扱い |
+| `threshold` | 小数 | — | `0.95` | 省略時 `MatchConfidence::DEFAULT_THRESHOLD` = **0.95**（Tool-Reference の CLI 既定 0.85 とは別物） |
+| `base` | 文字列 | — | `None` | 保持のみ。継承解決は未実装（書いても無視される） |
+| `action` | Action | — | `DoNothing` | `run_step` で補充。書き方は下記「インライン推奨」 |
+| `next` | 文字列配列 | — | `[]` | 保持のみ。`PipelineState::tick` が `next[0]` を次 current にする（`Stop` は無視）。`#next`/`#self` シンボル式は未実装 |
+
+### Action（5バリアント・インライン表記推奨）
+
+`algorithm` 同様、実装は下記5バリアントのみ。`input` は未実装。`Swipe` の `special_params`・`ClickRect` の `specific_rect`・`ClickSelf` の `rect_move` は未実装（記述すると読込エラー）。
+
+```rust
+enum Action {
+    ClickSelf,                       // click_self（引数なし）
+    ClickRect { roi: ScreenRegion }, // click_rect（roi=[x,y,w,h] 必須）
+    Swipe { from: ScreenRegion, to: ScreenRegion }, // swipe（from/to 必須・duration なし）
+    DoNothing,                       // do_nothing（引数なし）
+    Stop,                            // stop（引数なし。tick で次 current を更新せず停止）
+}
+```
+
+### 推奨 TOML 実例（実パース可能）
+
+> **重要（TOML順序の罠）**: `Action` は内部タグ enum（`#[serde(tag="type")]`）のため、`[action]` をテーブル表記で書くと**それより後ろのフラットキー（`next`/`threshold` 等）が `action` テーブル内に吸われ**読込エラーになる。回避するには **action をインライン表記 `action = { type = "..." }` にする** か、`[action]` ブロックをファイル末尾に置く。下記例は全てインライン表記で安全に書いている。
+
+最小タスク（タイトル画面クリック）:
+
+```toml
+# pipelines/title.toml
+name      = "TitleScreen"
+state     = "TitleScreen"
+algorithm = "ccoeff"
+template  = "scenes/title/title_center.png"
+roi       = [520, 320, 240, 80]
+threshold = 0.95
+action    = { type = "click_self" }
+next      = ["LoadGame"]
+```
+
+`click_rect`（固定矩形タップ）:
+
+```toml
+# pipelines/load_game.toml
+name      = "LoadGame"
+state     = "Loading"
+algorithm = "ccoeff"
+template  = "scenes/title/load_game_area.png"
+roi       = [120, 480, 240, 80]
+threshold = 0.95
+action    = { type = "click_rect", roi = [540, 1600, 200, 200] }
+next      = ["Field"]
+```
+
+`swipe`（2点間スワイプ・`duration` 未実装）:
+
+```toml
+# pipelines/scroll.toml
+name      = "ScrollDown"
+state     = "Menu"
+algorithm = "ccoeff"
+template  = "scenes/menu/scroll_handle.png"
+threshold = 0.90
+action    = { type = "swipe", from = [540, 1500, 40, 40], to = [540, 300, 40, 40] }
+next      = []
+```
+
+停止タスク（終端・next 無視）:
+
+```toml
+# pipelines/end.toml
+name      = "End"
+state     = "Unknown"
+algorithm = "sse"
+template  = "scenes/end/flag.png"
+threshold = 0.95
+action    = { type = "stop" }
+```
+
+> テンプレート不要の固定アクションは作れない。`template` は必須・単一パスのため、必ず何らかの PNG を指定する（Wiki の `just_return` は未実装）。
+
+### 禁止パターン（読込エラーになる書き方）
+
+- `[task.TitleScreen] ...` — フラット構造なので不可。`name = "TitleScreen"` を使う。
+- `[transition]` / `[match]` サブテーブル — 不可。`next`/`threshold` をフラットに。
+- `templates = ["a", "b"]` — 複数未実装。`template = "a.png"` 単数のみ。
+- `algorithm = "match_template"` — 不可。`sse` か `ccoeff` のみ。
+- `rect_move` / `specific_rect` / `special_params` / `input` — 未実装・`deny_unknown_fields` で拒否。
+- `[action]\ntype="click_self"` の後ろにフラットキーを続ける — action テーブルスコープに吸われる。インラインにするか action を末尾へ。
+
+---
 
 > **TL;DR** — anadenの宣言的タスクは `[task.<名前>]` を単位とし、`base` による単一継承・`algorithm` 列挙型による認識戦略の切り替え・`action`/`next` による状態遷移を1ファイルで表現する。MAAの3種継承・`@` プレフィクス・分配律などの複雑機構は、anadenでは継承を `base` 1本に集約し初期スコープを絞る。serde + TOML + `deny_unknown_fields` で、MAAの `ASST_DEBUG` 構文検証相当をロード時に実現する。
 
@@ -90,7 +208,11 @@ switch (task->action) {
 
 ---
 
-## anaden版スキーマ（TOML）
+## 将来設計（未実装）
+
+> **以下は MAA ノウハウを踏まえた将来の設計像。** 現状実装されているのは前述「実装済み範囲」のフラット `TaskDef` だけである。この節の `[task.<name>]` 名前空間・`base` 継承解決・`[transition]`/`[match]` サブテーブル・OCR/Feature/`just_return`・シンボル式 `next`・`mask_gray_range`/`color_scale` は**すべて未実装**（記述すると読込エラーになる）。設計を残しておくことで、将来の拡張が「TOML フィールドを足すだけ」で済むようにする。
+
+## anaden版スキーマ（TOML）— 設計案（未実装）
 
 ### フォーマット選択の理由
 
@@ -146,7 +268,8 @@ post_delay_ms = 200
 MAAは `algorithm` enum値で `switch` して異なる構造体を生成する（`TaskData.cpp:483-503`）。anadenでは serde との相性を考慮し、enumバリアントで表現する。
 
 ```rust
-// anaden-engine/src/pipeline.rs（設計案）
+// 設計案。現状実装は anaden-vision/src/pipeline.rs のフラット TaskDef（前述「実装済み範囲」）。
+// この構造体は実装されておらず、将来の名前空間・継承・サブテーブル導入時の姿。
 use serde::{Deserialize, Serialize};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -484,6 +607,8 @@ fn validate(def: &TaskDef) -> Result<(), ValidationError> {
 ---
 
 ## 設計判断のまとめ
+
+> この表は **将来設計の判断軸** を示す。現状実装（フラット `TaskDef`・`sse`/`ccoeff`・5 Action）との対応は「[実装済み範囲](#実装済み範囲フラット-taskdeftask-008-縦スライス)」を参照のこと。
 
 | 項目 | MAA | anaden | 理由 |
 |------|-----|--------|------|
