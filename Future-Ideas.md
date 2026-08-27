@@ -45,3 +45,12 @@
 - **マルチデバイス対応**: 解像度非依存のテンプレートスケーリング
 - **録画・リプレイ機能**: 操作シーケンスの記録と再実行
 - **リモート操作 UI**: Web フロントエンドからの操作制御
+
+## maa-framework-rs 部分採用候補 (評価日: 2026-08-21)
+
+[MaaXYZ/maa-framework-rs](https://github.com/MaaXYZ/maa-framework-rs) (MaaFramework 公式 Rust binding) を評価。
+
+- **Android**: adb controller は `adb input tap` 系 → 本プロジェクト実証済みのアンチチート BLOCK に引っかかるため採用不可 (scrcpy-control注入/minitouch の自前実装が必須のまま)
+- **PC**: win32 controller = PrintWindow + SendInput 系 → anaden-device が既に自前実装・実証済み、新規価値なし
+- **Vision**: MAA matching は当 Wiki で解剖済み、anaden-vision に意図的に再実装済み (Lanczos3・ROI体系・contract tests)。全採換は rewrite
+- **唯一の価値**: **OCR backend** (custom recognizer 経由で部分採用可) — OCR 必要が生じた際の候補。LGPL-3.0 + C++ SDK DLL 配布要件に注意

@@ -1,19 +1,24 @@
 # Template Studio Guide（anaden-studio）
 
-anaden-studio はゲーム画面のテンプレート画像を GUI で作成するツール。スクリーンショット上でマウスドラッグして関心領域（ROI）を選ぶと、その ROI 候補が「正例（同じ画面状態）」と「負例（別画面状態）」の参照画像群に対してどれだけ識別できるかをリアルタイムにスコア化します。識別マージンを見ながら ROI を調整し、良ければ PNG 画像と TOML メタデータの対でテンプレートとして保存できます。さらにライブ ADB 接続で実機画面を取り込みながら作成したり、作成済みテンプレート群をテスト画像に一括適用して混同行列で精度を評価したりする機能も備えています。
+anaden-studio はゲーム画面のテンプレート作成・バッチ評価・パイプライン実行・履歴管理を行う統合デスクトップ GUI ツールです（eframe / egui ベース）。
 
-認識エンジンは `VisionEngine` trait 経由で差し替え可能（現状は正規化 SSE）で、座標はすべて 720p（幅 1280）基準に正規化されます。
+スクリーンショット上でマウスドラッグして関心領域（ROI）を選ぶと、その ROI 候補が「正例（同じ画面状態）」と「負例（別画面状態）」の参照画像群に対してどれだけ識別できるかをリアルタイムにスコア化します。識別マージンを見ながら ROI を調整し、良ければ PNG 画像と TOML メタデータの対でテンプレートとして保存できます。さらにライブ ADB 接続で実機画面を取り込みながら作成したり、作成済みテンプレート群をテスト画像に一括適用して混同行列で精度を評価したりする機能、GUI 上からパイプライン戦略を選択して実行・リアルタイムログ監視・実行履歴を管理する機能を備えています。
+
+認識エンジンは `VisionEngine` trait 経由で差し替え可能（正規化 SSE / TM_CCOEFF_NORMD）で、座標はすべて 720p（幅 1280）基準に正規化されます。
 
 このページでわかること:
 
-- anaden-studio の起動方法と、作成（Authoring）モード／バッチ評価（Batch）モードの切り替え（`app.rs:228-229`）
-- ROI ドラッグ選択から正例／負例フォルダ読込、ライブスコア・判定マージンまでの作成フロー（`app.rs:253-303`）
-- ヒートマップ可視化と最良マッチ位置算出の仕組み（`app.rs:396-429`）
-- テンプレート保存の PNG+TOML 形式・状態選択・閾値自動算出（`app.rs:182-203`, `library.rs:32-49`）
-- バッチ評価モードの混同行列と、テストフォルダの `<label>/画像` 構成（`batch.rs:81-235`）
-- ライブ ADB の serial 入力・開始／停止・固定とワーカースレッド設計（`source.rs:1-85`）
-- 720p 基準正規化で異解像度端末でも ROI 定義を使い回す仕組み（`scale.rs:11-86`）
-- 日本語フォント（NotoSansJP）のバンドルと文字化け対策（`main.rs:30-112`）
+- anaden-studio の起動方法と各機能モードの切り替え
+- ROI ドラッグ選択から正例／負例フォルダ読込、ライブスコア・判定マージンまでの作成フロー（`app.rs`）
+- ヒートマップ可視化と最良マッチ位置算出の仕組み（`app.rs`, `canvas.rs`）
+- テンプレート保存の PNG+TOML 形式・状態選択・閾値自動算出（`app.rs`, `library.rs`）
+- バッチ評価モードの混同行列と、テストフォルダの `<label>/画像` 構成（`batch.rs`）
+- ライブ ADB の serial 入力・開始／停止・固定とワーカースレッド設計（`source.rs`）
+- **パイプラインランナー（Runner）**: 戦略選択からの CLI 実行、プロセス起動・協調的キャンセル（`runner.rs`, `childproc.rs`）
+- **リアルタイムログビューア（Log View）**: stdout/stderr 独立スレッド読み出し、ログレベル色分け、自動スクロール（`log_view.rs`）
+- **実行履歴（Run History）**: 実行結果（成功/失敗/中断/終了コード/所要時間）の JSONL 永続化と一覧表示（`history.rs`, `history_ui.rs`）
+- 720p 基準正規化で異解像度端末でも ROI 定義を使い回す仕組み（`scale.rs`）
+- 日本語フォント（NotoSansJP）のバンドルと文字化け対策（`main.rs`）
 
 > 関連: [[Template-Guide]]（CLI ベースの収集手順）, [[Architecture]]（全体構造）, [[Vision-Engine-Design]]（VisionEngine trait の設計）, [[Design-Decisions]]（設計判断の根拠）, [[Device-Notes]]（Pixel 7a の解像度）, [[Quick-Start]]（ビルド手順）, [[Home]]
 
@@ -205,6 +210,35 @@ flowchart LR
 
 ---
 
+## パイプラインランナー（Runner）＆ 実行ログ
+
+`anaden-studio` は MAA/MDA 型 GUI のパイプライン実行ランナーを内包しています（`runner.rs`, `strategy_ui.rs`, `log_view.rs`）。
+
+### 主な機能
+
+1. **戦略・引数設定**:
+   - 実行対象のパイプライン（`pipeline_dir`）や開始タスク（`start_task`）をプルダウンまたは入力で指定。
+   - デバイスシリアル、ターゲット（Android / Windows PC）、アルゴリズム（SSE / Ccoeff）を GUI 上で設定。
+2. **プロセス起動と協調的キャンセル**:
+   - `anaden` CLI をバックグラウンド子プロセスとして起動（`childproc.rs`）。
+   - 「⏹ 停止」ボタンにより SIGINT / キャンセルトークンを送信して安全に終了。
+3. **リアルタイム・ログビューア**:
+   - stdout と stderr を独立スレッドで並行読み出し。
+   - `LogLevel`（Info: 白, Warn: 黄, Error: 赤）ごとに色分け表示。
+   - 自動スクロールと手動ログクリアに対応。
+
+---
+
+## 実行履歴（Run History）
+
+パイプラインの実行結果は自動的に永続化され、GUI 上でいつでも確認できます（`history.rs`, `history_ui.rs`）。
+
+- **記録項目**: 実行日時、戦略・パイプライン名、終了状態（`Success` / `Failed` / `Cancelled` / `Error`）、終了コード、実行時間（秒）、ログ概要。
+- **保存先**: `~/.config/anaden-studio/history.jsonl`（環境変数 `ANADEN_STUDIO_HISTORY` で上書き可能）。
+- **GUI パネル**: 過去の実行履歴をテーブル一覧表示し、クリックで当時のパラメータや実行サマリを確認可能。
+
+---
+
 ## ライブ ADB（serial 入力・開始/停止・固定）
 
 作成モード左パネルの「ライブ ADB」セクション（`app.rs:271-291`）。
@@ -269,6 +303,7 @@ flowchart LR
 | バッチ評価で「テンプレート未検出」になる | テンプレートは `<save_dir>/<state>/*.toml` と同名 `.png` の対で走査される（`batch.rs:169-199`）。TOML のみ・PNG のみの場合は読み飛ばされる。作成モードの保存で両方が同時生成される。 |
 | ライブ ADB 開始ボタンが押せない | serial 入力欄が空だと `add_enabled_ui` で無効化される（`app.rs:284-285`）。デバイスシリアルを入力すること。adb コマンドへの PATH 通過と `adb devices` で該当シリアルが認識されていることも前提（`source.rs:75`）。 |
 | ライブキャプチャで adb コマンドが失敗する | `capture_screenshot` は `adb -s <serial> exec-out screencap -p` を実行（`source.rs:73-85`）。adb 未インストール・シリアル不一致・USB 接続未許可だと `output.status.success()` が `false` になりフレームが来ない（無言で `None`）。 |
+| パイプライン実行で子プロセスが起動しない | `anaden` バイナリがビルドされていない可能性。`cargo build --bin anaden` を実行するか、環境変数 `ANADEN_BIN` にバイナリパスを設定する。 |
 | 異なる解像度の端末で ROI がずれる | 座標はすべて 720p（幅 1280）基準に正規化される（`scale.rs`）。スクリーンショットは読込時に `normalize` されるが、**自前で用意した正例／負例画像は正規化されない**（`app.rs:161-178`）。正例／負例も 720p 基準の画像を用意しないとスコアが不正確になる可能性がある。 |
 | ヒートマップや最良マッチの位置が数ピクセルずれる | ヒートマップ計算は `HEATMAP_DOWNSCALE=4` で 4 倍縮小して行い、最良位置は 4 倍戻しで算出（`app.rs:24`, `app.rs:410-416`）。位置精度は **±4px**。この程度のずれは仕様。 |
 | ROI をドラッグ中はスコアが更新されない | 再評価はドラッグ解放後（`!roi.dragging`）かつ前回評価 ROI と変化がある場合のみ（`app.rs:384-385`）。ドラッグ中はリアルタイム更新しないので、確定してから結果を確認すること。 |
@@ -278,7 +313,8 @@ flowchart LR
 ## 関連ページ
 
 - [[Template-Guide]] — CLI（anaden-tool）ベースの収集手順とベストプラクティス
-- [[Architecture]] — 6 crate の Cargo workspace 構成と Sense→Think→Act ループ
+- [[Architecture]] — 7 crate の Cargo workspace 構成と Sense→Think→Act ループ
+- [[Tool-Reference]] — `anaden` / `anaden-tool` / `anaden-studio` のコマンドリファレンス
 - [[Vision-Engine-Design]] — `VisionEngine` trait と認識アルゴリズム Strategy 化の設計図
 - [[MAA-Resolution-Scaling]] — MAA `ControlScaleProxy` の座標スケーリング（720p 基準座標系の由来）
 - [[Design-Decisions]] — なぜ Rust か、なぜ imageproc か、ダウンスケール戦略

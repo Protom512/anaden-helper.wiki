@@ -1,29 +1,36 @@
 # Design Decisions
 
-## なぜ Rust か
+## 1. なぜ Rust か
 
-- 画像処理のパフォーマンス要件（リアルタイム自動操作）
-- 型安全性による GameState の堅牢な管理
-- 将来的に WASM やネイティブ拡張への道がある
+- 画像処理・テンプレートマッチングのパフォーマンス要件（1秒以内ループの達成）
+- 型安全性と堅牢なエラーハンドリング（`Result`/`Option`）による `GameState` 管理
+- シングルバイナリ配布と高速な起動・並行処理（`tokio`, `rayon`）
 
-## なぜ `imageproc`（OpenCV ではない）か
+## 2. なぜ `imageproc`（純 Rust）か
 
-- Windows 環境で OpenCV のネイティブライブラリ依存を回避
-- アナザーエデンの固定解像度 UI はテンプレートマッチングで十分
-- 純 Rust で `cargo build` 一発で通る
-- 精度不足が出たら `anaden-vision` 内部だけ差し替え可能
+- Windows / Linux 環境で OpenCV の C++ ネイティブライブラリ依存やビルドトラブルを回避
+- アナザーエデンの固定解像度・アスペクト比 UI は正規化テンプレートマッチングで高精度に識別可能
+- 純 Rust で `cargo build` 一発で通り、CI/CD やローカル開発が容易
+- 将来的な拡張性: `VisionEngine` trait により必要に応じてエンジンを透過的に差し替え可能
 
-## ダウンスケール戦略
+## 3. スケーリングと Lanczos3 補間
 
-- **問題**: 2400×1080 の全画素マッチングは O(W×H×w×h) で数十分かかる
-- **解決**: 1/4（600×270）に縮小してからマッチング
-- **精度**: 実測 99%+。ゲーム UI の変化は 4px 精度で十分に識別可能
-- **座標**: マッチ位置 × 4 で元解像度に復元。タップ精度は ±4px
+- **720p 基準正規化**: 端末ごとの解像度差（Android 2400×1080, PC 1258×708）を吸収するため、基準幅 1280 の正規化座標系を採用（MAA `ControlScaleProxy` 準拠）。
+- **Needle 補間に Lanczos3 を採用**: テンプレート画像（needle）をターゲット画面解像度に合わせてスケール変換する際、Nearest や Bilinear では微細な文字（version ラベル等）のエッジが劣化し confidence が低下する。高品質な `Lanczos3` フィルタを採用することで高信頼度マッチングを実現。
+- **ダウンスケール探索**: 探索領域（ROI）に対して 2 倍〜4 倍のダウンスケールを適用し、マッチング計算コストを削減（実測 ~4ms / ROI）。
 
-## 認識アルゴリズム
+## 4. 認識アルゴリズム（SSE + TM_CCOEFF_NORMD）
 
-`imageproc::template_matching::MatchTemplateMethod::SumOfSquaredErrorsNormalized` を使用。
+- `SseVisionEngine`: `imageproc` の `SumOfSquaredErrorsNormalized`（0.0: 完全一致）。信頼度 = `1.0 - SSE`。
+- `CcoeffVisionEngine`: `TM_CCOEFF_NORMED`（-1.0〜1.0）。背景の明度変化や輝度シフトに対してロバスト。
 
-- SSE は 0.0（完全一致）〜 大きい値（不一致）
-- 信頼度 = `1.0 - SSE`
-- デフォルト閾値: 0.85（85%以上でマッチと判定）
+## 5. Windows API ネイティブプローブ（windows-rs）
+
+- Windows PC 版（AnotherEden.exe）に対し、外部ツールを介さず Rust ネイティブ（`windows-rs`）で `PrintWindow`（キャプチャ）および `SendInput`（入力送信）を完結。
+- DPI アウェアネス設定を適用し、4K などの高 DPI 環境でも論理ピクセルずれを排除。
+
+## 6. 宣言的パイプラインと誠実検証
+
+- **TOML 宣言的タスク**: 操作手順を TOML ファイルで定義し、Rust コードの再コンパイルなしに新しい自動化フローを追加可能。
+- **発火後検証（誠実検証）**: タップなどの入力発火後に再度画面をキャプチャし、該当テンプレートが消失・画面変化したかを確認。ボタン空振りや誤認識による「偽成功」を排除。
+

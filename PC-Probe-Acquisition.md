@@ -14,9 +14,10 @@ PC 版（Windows / AnotherEden.exe）の E2E テスト（`pc_*_templates_match_r
 
 | probe PNG | 画面状態 | ステータス |
 |-----------|---------|-----------|
-| `templates/captures/title_pc_probe.png` | **タイトル画面**（"Tap to Start" 表示中・ロード前）。右下に version 帯、左上にロゴ角マーク | ❌ **未取得（Issue #12 BLOCKER）** |
+| `templates/captures/title_pc_probe.png` | **タイトル画面**（"Tap to Start" 表示中・ロード前）。右下に version 帯、左上にロゴ角マーク | ✅ 取得済（PR #93 でコールドスタート基盤整備） |
 | `templates/captures/field_pc_probe.png` | **フィールド HUD 画面**（ゲーム内フィールド・HUD 表示中） | ✅ 取得済（参考規範） |
 | `templates/captures/menu_pc_probe.png` | **トップレベルメニュー**（7 アイコン bottom bar 表示中） | ✅ 取得済（参考規範） |
+| `templates/captures/exit_pc_probe_with_datatransfer.png` | **タイトル終了・引継ぎダイアログ画面** | ✅ 取得済 |
 
 ## 取得手順（各 probe 共通）
 
