@@ -1,6 +1,6 @@
 # MAAの宣言的タスクパイプライン（JSON設計）
 
-MAA（MaaAssistantArknights）は、ゲーム攻略の手続きコードを一切書かずに **宣言的JSON（`tasks/*.json`）だけで認識→分岐→終了の状態機械を記述する** 仕組みを持つ。このページでは、そのJSONスキーマ（`algorithm`/`template`/`roi`/`threshold`/`action`/`next`）、3種類の継承機構、多ファイルオーバーレイ、そしてAction種別とnext連鎖の実行時挙動を整理し、anadenのTOMLパイプライン設計（[[Pipeline-Design]]）へどう落とし込むかを示す。
+MAA（MaaAssistantArknights）は、ゲーム攻略の手続きコードを一切書かずに **宣言的JSON（`tasks/*.json`）だけで認識→分岐→終了の状態機械を記述する** 仕組みを持つ。このページでは、そのJSONスキーマ（`algorithm`/`template`/`roi`/`threshold`/`action`/`next`）、3種類の継承機構、多ファイルオーバーレイ、そしてAction種別とnext連鎖の実行時挙動を整理し、anadenのTOMLパイプライン設計（[[Declarative-Tasks-Design]]）へどう落とし込むかを示す。
 
 > **このページでわかること**
 > - `tasks/*.json` の共通スキーマとalgorithm別の拡張フィールド
@@ -286,7 +286,7 @@ flowchart TD
 
 ## anaden（TOML）への落とし込み
 
-詳細は [[Pipeline-Design]] に譲るが、要点を示す。
+詳細は [[Declarative-Tasks-Design]] に譲るが、要点を示す。
 
 ### フォーマットはTOML
 
@@ -380,4 +380,4 @@ MAAの宣言的パイプラインは「JSONで状態機械を完全に記述す�
 
 anadenはTOMLでこれを再構成し、継承を `base` 1フィールドに、式言語を `#next`/`#self` 最小限に、検証を `deny_unknown_fields` に落とし込む。これにより「状態追加のたびにコード変更と再コンパイルが必要」という現状の弱点を解消する。
 
-次の設計詳細は [[Pipeline-Design]]、認識アルゴリズム本体は [[Template-Guide]]、全体アーキテクチャは [[Architecture]] を参照。
+次の設計詳細は [[Declarative-Tasks-Design]]、認識アルゴリズム本体は [[Template-Guide]]、全体アーキテクチャは [[Architecture]] を参照。

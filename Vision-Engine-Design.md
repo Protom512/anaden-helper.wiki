@@ -495,4 +495,4 @@ anaden-vision の再設計の核心は 3 点:
 
 OpenCV は `vision-opencv` feature で主軸に据えつつ、純 Rust フォールバックを同 API で裏側に置くハイブリッド構成で、Windows 配布の最高精度と CI/クロスビルドの堅牢さを両立する。FFT/スパース高速経路は段階 6 まで後回しでよく、まずは段階 1（ROI + 720p）と段階 2（CCOEFF）で確実な改善を取る。
 
-> 次のステップ: [[Migration-Guide]]（詳細移行手順）, [[Pipeline-Schema]]（TOML 完全スキーマ）, [[Design-Decisions]]（設計判断の根拠一覧）
+> 次のステップ: [[Quick-Start]]（ビルドと実行手順）, [[Declarative-Tasks-Design]]（TOML 完全スキーマ）, [[Design-Decisions]]（設計判断の根拠一覧）

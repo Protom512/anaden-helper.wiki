@@ -37,27 +37,39 @@ cargo run --bin anaden -- run <pipeline_dir> <start_task> --target windows [オ�
 | `--verify-after-fire <bool>` | `true` | 発火後検証（誠実検証: テンプレ消失確認で偽成功を排除） |
 | `--goal <toml_str>` | なし | インライン TOML でゴール条件を指定（例: `--goal 'name="farm"\n[stop]\nLoopCount={target=50}'`） |
 | `--goal-file <path>` | なし | TOML ファイルからゴール条件を読み込み |
+| `--evidence-run-id <run_id>` | なし | UC-2 E2E 証跡採取（生ログ・各サイクルスクショ・メタデータを永続化） |
 
 ### `anaden ensure-open` — 起動確認・前景化
 
-ゲームが起動・前景化されているか確認し、未起動なら起動して前景化を待機します。
+ゲームが起動・前景化されているか確認し、未起動なら起動して前景化を待機します（CI gate 用途）。
 
 ```bash
-cargo run --bin anaden -- ensure-open [serial] [--timeout <secs>]
+# Android 実機
+cargo run --bin anaden -- ensure-open [serial] [--wait-secs <secs>]
+
+# Windows PC 版（serial 不要）
+cargo run --bin anaden -- ensure-open --target windows [--wait-secs <secs>]
 ```
 
 | オプション | デフォルト | 説明 |
 |-----------|-----------|------|
-| `serial` | 省略可 | ADB デバイスシリアル |
-| `--timeout <secs>` | `30` | 前景化待ちのタイムアウト秒数 |
+| `serial` | 省略可 | ADB デバイスシリアル（`--target android` 時） |
+| `--target <android\|windows>` | `android` | 実行ターゲットプラットフォーム |
+| `--wait-secs <secs>` | `30` | 起動・前景化待ちのタイムアウト秒数 |
 
 ### `anaden launch` — 無条件起動
 
-起動状態チェックを行わず直接起動コマンドを発行します。
+起動状態チェックを行わず直接起動コマンドを発行します（強制リカバリ用途）。
 
 ```bash
-cargo run --bin anaden -- launch [serial]
+cargo run --bin anaden -- launch [serial] [--target <android|windows>] [--wait-secs <secs>]
 ```
+
+| オプション | デフォルト | 説明 |
+|-----------|-----------|------|
+| `serial` | 省略可 | ADB デバイスシリアル（`--target android` 時） |
+| `--target <android\|windows>` | `android` | 実行ターゲットプラットフォーム |
+| `--wait-secs <secs>` | `30` | 起動・前景化待ちのタイムアウト秒数 |
 
 ### `anaden legacy` — 旧来 Orchestrator 実行
 
@@ -152,8 +164,15 @@ cargo run --bin anaden-tool -- launch <serial>
 ### `record` — 連続キャプチャ
 
 ```bash
-cargo run --bin anaden-tool -- record <serial> [output_dir] [--interval N] [--count N]
+cargo run --bin anaden-tool -- record <serial> [output_dir] [interval] [count]
 ```
+
+| 引数 | デフォルト | 説明 |
+|------|-----------|------|
+| `<serial>` | (必須) | ADB デバイスシリアル |
+| `[output_dir]` | `templates/captures` | 保存先ディレクトリ |
+| `[interval]` | `2` | キャプチャ間隔（秒） |
+| `[count]` | `10` | 連続キャプチャ枚数 |
 
 ### `run-pipeline` — 宣言的パイプライン 1 ステップ Dry-run
 

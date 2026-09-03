@@ -8,7 +8,7 @@ ADB 経由で接続した Android 端末（Pixel 7a）および Windows PC 版�
 
 | ページ | 内容 |
 |--------|------|
-| **[[Architecture]]** | 7 crate の Cargo workspace 構成、Sense→Think→Act ループ、依存関係ルール |
+| **[[Architecture]]** | 7 crate の Cargo workspace 構成、**ランタイムアーキテクチャ図（Archify インタラクティブ HTML 連携）**、Sense→Think→Act ループ、依存関係ルール |
 | **[[Quick-Start]]** | ビルド、テスト、デバイス接続、基本操作（CLI / Studio GUI / PC版） |
 | **[[Tool-Reference]]** | `anaden`（run / legacy / ensure-open / launch）と `anaden-tool` の全サブコマンド詳細 |
 | **[[Template-Studio-Guide]]** | `anaden-studio` GUI の使い方。ROI 選択・ライブスコア・バッチ評価・ライブ ADB・パイプラインランナー・実行履歴 |
