@@ -59,7 +59,7 @@ cargo run --release -p anaden-vision --example analyze_title_regions -- \
 
 ## 関連
 
-- [[Template-Guide]] — テンプレート収集の一般手順（Android 版含む）
+- [[Template-Guide]] — テンプレート収集の一般手順
 - [[Device-Notes]] — 実機情報・座標系
 - Issue #12 — title_pc_probe.png 取得を追う P1 issue
 - `docs/pc-capture-dimensions.md` — PC 版キャプチャ実測寸法（1258×708）と RAW 座標系不変量

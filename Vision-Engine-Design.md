@@ -1,5 +1,10 @@
 # anaden-vision 再設計図（認識エンジン・戦略パターン）
 
+> **現況メモ (2026-09-13)**: 本ページの移行は完了しており、ccoeff 戦略・720p 正規化・
+> `template_quality` 品質検証（stddev / needle-roi fit・Issue #184/#187）が現行実装です。
+> 文中の `orchestrator.rs` / `state_machine` への言及は当時の旧実装（Issue #188 で削除済み・
+> 現行は `pipeline_runner` + `pipeline_driver` の単層構成）への歴史的参照です。
+
 このページは `anaden-vision` クレートの認識エンジンを、現状の「SSE のみ・画面全面走査」設計から、MAA（MaaAssistantArknights）の `TM_CCOEFF_NORMED` + マスク 3 経路 + 色 F1 の技法を忠実に取り入れた**Strategy パターンの VisionEngine**へ再設計する設計図です。
 
 このページでわかること:

@@ -1,6 +1,11 @@
 # Another Eden Automation Helper
 
-ADB 経由で接続した Android 端末（Pixel 7a）および Windows PC 版（AnotherEden.exe）の **アナザーエデン** を自動操作・支援するツール群。
+Windows PC 版（AnotherEden.exe）の **アナザーエデン** を自動操作・支援するツール群。
+テンプレート画像認識による宣言的パイプライン実行と、ゲームを操作しながらシナリオを作れる
+実演オーサリング GUI を提供します。
+
+> **Android 端末サポートは Issue #188 (2026-09-10) で削除**しました。実機検証の結果
+> 実用に耐えないと判断したためです（経緯は [Device-Notes](Device-Notes)）。
 
 ## ページ一覧
 
@@ -8,19 +13,19 @@ ADB 経由で接続した Android 端末（Pixel 7a）および Windows PC 版�
 
 | ページ | 内容 |
 |--------|------|
-| **[[Architecture]]** | 7 crate の Cargo workspace 構成、**ランタイムアーキテクチャ図（Archify インタラクティブ HTML 連携）**、Sense→Think→Act ループ、依存関係ルール |
-| **[[Quick-Start]]** | ビルド、テスト、デバイス接続、基本操作（CLI / Studio GUI / PC版） |
-| **[[Tool-Reference]]** | `anaden`（run / legacy / ensure-open / launch）と `anaden-tool` の全サブコマンド詳細 |
-| **[[Template-Studio-Guide]]** | `anaden-studio` GUI の使い方。ROI 選択・ライブスコア・バッチ評価・ライブ ADB・パイプラインランナー・実行履歴 |
+| **[[Architecture]]** | crate の Cargo workspace 構成、**ランタイムアーキテクチャ図（Archify インタラクティブ HTML 連携）**、Sense→Think→Act ループ、依存関係ルール |
+| **[[Quick-Start]]** | ビルド、テスト、基本操作（CLI / Studio GUI） |
+| **[[Tool-Reference]]** | `anaden`（run / ensure-open / launch）と `anaden-tool` の全サブコマンド詳細 |
+| **[[Template-Studio-Guide]]** | `anaden-studio` GUI の使い方。ROI 選択・ライブスコア・バッチ評価・**実演オーサリングモード**・テンプレ品質ゲート・パイプラインランナー・実行履歴 |
 | **[[Template-Guide]]** | テンプレート収集手順、ベストプラクティス、収集済み一覧 |
 | **[[PC-Probe-Acquisition]]** | **PC 版 E2E 用プローブ PNG 取得手順（operator guide・1258×708 RAW 空間）** |
-| **[[Performance]]** | **実測ベンチに基づく**「認識→アクション1秒以内」の達成結論・推奨設定・律速対策 |
-| **[[Device-Notes]]** | Pixel 7a (ADB / scrcpy) & Windows PC 版の実機情報・座標系・注意点 |
+| **[[Performance]]** | **実測ベンチに基づく**認識性能・推奨設定・律速対策 |
+| **[[Device-Notes]]** | Windows PC 版の実機情報・座標系・注意点（Android 時代の記録を含む歴史資料） |
 | **[[Design-Decisions]]** | なぜ Rust か、なぜ imageproc か、Lanczos3 スケーリング、720p 基準座標系、Windows API 採用理由 |
-| **[[Future-Ideas]]** | Tiny LLM、YouTube 動画からの学習、ハイブリッド推論 |
+| **[[Future-Ideas]]** | 残課題と構想（戦闘・フリー移動・日替わりデイリーは自動化対象外の判断など） |
 | **[[review-gate-validation]]** | **review-gate レビュー精度の定量検証 (Issue #76)** — 構造分析 (3軸)・実行基盤・集計ライブラリ・改善 issue #78-#80 |
 
-### MAA 調査・設計アーキテクチャ
+### MAA 調査・設計アーキテクチャ（歴史資料）
 
 MaaAssistantArknights (MAA) の設計を精読して抽出したノウハウと、anaden-vision / anaden-engine のアーキテクチャ設計。
 
@@ -33,15 +38,16 @@ MaaAssistantArknights (MAA) の設計を精読して抽出したノウハウと�
 | **[[OpenCV-Integration]]** | opencv crate（主軸）+ 純 Rust 自前 CCOEFF（フォールバック）のハイブリッド判断 |
 | **[[Vision-Engine-Design]]** | VisionEngine trait と認識アルゴリズム Strategy 化の設計図・移行パス |
 | **[[Declarative-Tasks-Design]]** | TOML ベース宣言的タスク設計（Rust コード変更なしで操作フロー追加） |
+| **[[Maa-MDA-GUI-Reference]]** | MAA / MDA 型 GUI（ホーム画面・タスク選択・ランナー）の設計参考 |
 
 ## プロジェクト概要
 
 - **言語**: Rust（edition 2024）
-- **対象環境**:
-  - **Android**: Pixel 7a（2400×1080 横画面, ADB / scrcpy）
-  - **Windows PC**: AnotherEden.exe（1258×708 RAW 空間, PrintWindow / SendInput）
+- **対象環境**: **Windows PC 版のみ**（AnotherEden.exe・1258×708 RAW 空間, PrintWindow / SendInput）
 - **画像認識**: `imageproc`（正規化 SSE + TM_CCOEFF_NORMD + Lanczos3 needle スケール補間 + 720p 基準幅 1280 正規化）
-- **GUI ツール**: `anaden-studio`（eframe / egui によるテンプレート作成・評価・パイプライン実行）
+- **テンプレート品質ゲート**: 無構造テンプレ検出（輝度 stddev ≥ 20.0・Issue #184）+
+  needle/roi 幅 fit 検証（Issue #187）+ テンプレートバンク一括監査テスト（Issue #187/#192）
+- **GUI ツール**: `anaden-studio`（eframe / egui によるテンプレート作成・評価・実演オーサリング・パイプライン実行）
 - **タスク実行**: 宣言的 TOML パイプライン（`PipelineDriver` + `Goal` 評価 + 誠実検証）
 
 ```

@@ -155,7 +155,7 @@ flowchart LR
     I --> A
 ```
 
-このループ構造は `ProcessTask.cpp:86-125` に実装されており、anadenの `state_machine` / `orchestrator` を差し替える設計の手本になる（詳細は [[Design-Decisions]] の task-flow 設計を参照）。
+このループ構造は `ProcessTask.cpp:86-125` に実装されており、anaden の宣言的パイプライン駆動（現行は `pipeline_runner` + `pipeline_driver` の単層構成 — 旧 `state_machine`/`orchestrator` は Issue #188 で削除）の設計の手本になった（詳細は [[Design-Decisions]] の task-flow 設計を参照）。
 
 ---
 
