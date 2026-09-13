@@ -1,12 +1,14 @@
 # Tool Reference
 
-> 2026-09-13 時点の実装に同期 (Issue #188 で Android 経路を削除・PC (Windows) 専用化済み。
-> 各記述は `crates/anaden-cli/src/main.rs` / `template_tool.rs` の clap 定義と突合している)。
+> 2026-09-14 時点の実装に同期 (Issue #188 で Android 経路を削除・PC (Windows) 専用化済み。
+> Issue #199/#202 で `routine` サブコマンドを追加。各記述は
+> `crates/anaden-cli/src/main.rs` / `routine.rs` / `template_tool.rs` の clap 定義と突合している)。
 
 ## 1. `anaden`（メイン CLI）
 
-3つのサブコマンドを持ちます:
+4つのサブコマンドを持ちます:
 - `run`: 宣言的パイプラインを Windows PC 上でライブ実行（`PipelineDriver` 駆動・Win32 キャプチャ/入力）
+- `routine`: 複数パイプラインを1日のルーチンとして連続実行（Issue #199・後述）
 - `ensure-open`: ゲームの起動・前景化状態を確認し、未起動なら起動する（CI gate）
 - `launch`: 無条件起動（リカバリ用途）
 
@@ -39,6 +41,63 @@ cargo run --bin anaden -- run templates/pipelines/login LoginTapTitlePc \
 | `--goal <toml_str>` | なし | インライン TOML でゴール条件を指定（例: `--goal 'name="farm"\n[stop]\nLoopCount={target=50}'`） |
 | `--goal-file <path>` | なし | TOML ファイルからゴール条件を読み込み（`--goal` と排他） |
 | `--evidence-run-id <run_id>` | なし | UC-2 E2E 証跡採取（生ログ・各サイクルスクショ・メタデータを `.omc/logs/{run-id}/` に永続化） |
+
+### `anaden routine` — 複数 pipeline の連続実行（Issue #199）
+
+routine 定義 (`templates/routines/<name>.toml`) の `[[steps]]` を定義順に PipelineDriver
+で実行し、ステップ別 + 全体サマリを表示します。デイリールーチン（ログイン → フィールド遷移等）の
+背骨となるサブコマンドです。サンプル定義 `templates/routines/daily.toml` が同梱されています。
+
+```bash
+cargo run --bin anaden -- routine <routine_path> [オプション...]
+
+# 例: デイリールーチンを実行 + evidence 採取
+cargo run --bin anaden -- routine templates/routines/daily.toml \
+  --evidence-run-id routine-20260914-093000
+
+# 定義検証のみ (dry-run・デバイスに触れない)
+cargo run --bin anaden -- routine templates/routines/daily.toml --dry-run
+```
+
+| 引数・オプション | デフォルト | 説明 |
+|-----------------|-----------|------|
+| `routine_path` | (必須) | routine 定義 TOML のパス (例: `templates/routines/daily.toml`) |
+| `--dry-run` | なし | 定義検証 + ステップ一覧表示のみで実行しない (デバイスに触れない・常に exit 0) |
+| `--evidence-run-id <run_id>` | なし | `routine-summary.txt` + `routine-metadata.json` を `.omc/logs/{run-id}/` へ永続化。無効な run-id (空・`/`/`\`/`..` 含む) は warn のみで採取なし |
+
+**routine 定義 TOML スキーマ** (`anaden-engine` の `RoutineDef`・`deny_unknown_fields`):
+
+```toml
+name = "daily"
+
+[[steps]]
+name         = "login"                      # ステップ表示名 (サマリ・履歴で参照)
+pipeline_dir = "templates/pipelines/login"  # `run` と同一規約 (相対 / 絶対 / bare name)
+start_task   = "LoginTapTitlePc"            # pipeline の TaskDef `name` と一致必須
+max_iters    = 150                          # 最大サイクル数 (既定 100)
+interval     = 2                            # ループ間隔秒 (既定 1)
+on_failure   = "stop"                       # "stop" (既定・残りステップ中止) | "skip" (次へ継続)
+```
+
+- `pipeline_dir` は `run` と同一の候補順で解決されます: パス自体 → workspace ルート相対 →
+  `templates/pipelines/<name>` (bare name 指定可)。
+- 起動保証 (ゲーム未起動なら自動起動・30 秒) は routine 冒頭で 1 回のみ。失敗しても
+  warn で継続します (`run` と同じ soft-fail 契約)。
+- 各ステップは `run` と同じ構成で実行します: 誠実検証 (発火後検証) ON・
+  NoMatch 連続 5 回でゲーム再起動リカバリ。
+- Ctrl+C で routine 全体を協調的キャンセル (実行中ステップはその場で打ち切り・
+  サマリは aborted、exit 2)。
+
+**終了コード契約**（`run` と異なるので注意）:
+- `0`: 全ステップが失敗なく実行完了
+- `2`: 失敗ステップあり / 中断（`on_failure=stop`・割り込み・`skipped` ステップあり）
+- `1`: routine 読込・検証失敗等のハードエラー
+
+GUI (`anaden-studio`) の戦略タブ末尾「ルーチン」セクションからも実行できます。
+evidence 採取チェック (既定 ON) を付けたまま実行すると
+`--evidence-run-id routine-<YYYYMMDD-HHMMSS>` が自動付与され、実行履歴の詳細から
+evidence ディレクトリ (`.omc/logs/<run-id>/`) を確認できます (Issue #202)。
+詳細は [Template-Studio-Guide](Template-Studio-Guide)。
 
 ### `anaden ensure-open` — 起動確認・前景化
 

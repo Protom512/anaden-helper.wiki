@@ -13,6 +13,7 @@ anaden-studio はゲーム画面のテンプレート作成・バッチ評価・
 - ヒートマップ可視化と最良マッチ位置算出の仕組み（`app.rs`, `canvas.rs`）
 - テンプレート保存の PNG+TOML 形式・状態選択・閾値自動算出と**テンプレ品質警告**（`app.rs`, `library.rs`, `anaden-vision::template_quality`）
 - **実演オーサリングモード**（Issue #190）: ライブビュー操作でクリック先・認識領域を決めながらシナリオを作る（`authoring_session.rs`, `authoring_ui.rs`, `app_ui_live.rs`, `authoring_coords.rs`）
+- **ルーチン（複数 pipeline の連続実行）**（Issue #199/#202）: `templates/routines/*.toml` を選択して `anaden routine` を実行・evidence 採取（`routine_ui.rs`）
 - バッチ評価モードの混同行列と、テストフォルダの `<label>/画像` 構成（`batch.rs`）
 - ライブキャプチャ（Win32 PrintWindow・`LiveCapture::start(interval_ms, exe)`）とワーカースレッド設計（`source.rs`）
 - **パイプラインランナー（Runner）**: 戦略選択からの CLI 実行、プロセス起動・協調的キャンセル（`runner.rs`, `childproc.rs`）
@@ -39,7 +40,7 @@ cargo run --bin anaden-studio
 2. **✏️ 作成（Authoring）**: ROI ドラッグ選択・識別力評価・ヒートマップ・PNG+TOML 保存
 3. **🎥 実演オーサリング（Live Authoring・Issue #190）**: ライブビュー操作でシナリオ作成（後述）
 4. **📊 バッチ評価（Batch）**: テスト画像群への一括評価と混同行列・精度メトリクス算出
-5. **🎯 戦略（Strategy）**: 実行対象の戦略・パイプライン選択
+5. **🎯 戦略（Strategy）**: 実行対象の戦略・パイプライン選択とルーチン選択（後述）
 6. **▶️ 実行 (単発)（Run）**: パイプライン実行・子プロセス起動・リアルタイムログ（stdout/stderr 分離）
 7. **🕘 履歴 / ⚙️ 設定（History / Settings）**: 実行履歴（JSONL 永続化）のテーブル表示・再実行、実行パラメータの設定永続化
 
@@ -220,6 +221,41 @@ CI では `crates/anaden-vision/tests/template_bank_audit.rs` がテンプレー
 
 ---
 
+## ルーチン（複数 pipeline の連続実行・Issue #199/#202）
+
+戦略タブの末尾にある「ルーチン（複数 pipeline の連続実行）」セクションから、
+1日分のパイプライン列をワンクリックで連続実行できます（`routine_ui.rs` +
+`runner_exec.rs` の `start_routine`）。
+
+### 操作手順
+
+1. `templates/routines/*.toml` を離散スキャンした routine 一覧（ファイル名 stem・
+   名前順）から ComboBox で選択。ディレクトリが無い場合は案内表示のみでエラーに
+   なりません。サンプル `daily.toml`（login → nav_to_field の 2 ステップ = login /
+   nav_to_field_pc パイプライン）が同梱されています。
+2. **「evidence 採取 (.omc/logs/ へ証跡保存)」チェック**（既定 ON・Issue #202）:
+   ON のまま実行すると `anaden routine <絶対パス> --evidence-run-id routine-<YYYYMMDD-HHMMSS>`
+   として起動し、`.omc/logs/<run-id>/` に `routine-summary.txt` と
+   `routine-metadata.json` が永続化されます。run-id のタイムスタンプは実行時刻
+   （UTC）です。
+3. **「ルーチンを実行」ボタン**で子プロセスを起動。pipeline 実行中はボタンが
+   無効化されます（状態行に「実行中 (pipeline 実行のため routine 起動不可)」と表示）。
+
+### runner との統合
+
+- 子プロセスの起動・ログ・履歴は既存パイプラインランナーの経路をそのまま再利用
+   します（二重の子プロセス管理を持たない設計）。ルーチンの routine パスは絶対化して
+   spawn します（子プロセス側 cwd 依存の解決を回避）。
+- 実行履歴のラベルは `routine:<name>`（通常の pipeline 実行 = 戦略 id と区別）。
+- **実行履歴の詳細に evidence ディレクトリが表示されます**（Issue #202）:
+   履歴一覧で `routine:*` のレコードを選ぶと、ログ末尾プレビューの上に
+   `evidence: .omc/logs/<run-id>/` 行が出るので、証跡ディレクトリを直接追跡できます。
+   チェック OFF で実行したレコードにはこの行（と run-id）が付きません。
+- dry-run（定義検証のみ・デバイスに触れない）は CLI 側の機能です:
+   `anaden routine <path> --dry-run`（[Tool-Reference](Tool-Reference)）。
+
+---
+
 ## バッチ評価モード（混同行列・テストフォルダ構成）
 
 モード切替バーで「📊 バッチ評価」を選択します（`app.rs:229`）。
@@ -292,7 +328,7 @@ flowchart LR
 
 パイプラインの実行結果は自動的に永続化され、GUI 上でいつでも確認できます（`history.rs`, `history_ui.rs`）。
 
-- **記録項目**: 実行日時、戦略・パイプライン名、終了状態（`Success` / `Failed` / `Cancelled` / `Error`）、終了コード、実行時間（秒）、ログ概要。
+- **記録項目**: 実行日時、戦略・パイプライン名（ルーチン実行は `routine:<name>`）、終了状態（`Success` / `Failed` / `Cancelled` / `Error`）、終了コード、実行時間（秒）、ログ概要、evidence run-id（ルーチンの evidence 採取 ON 時のみ・Issue #202）。
 - **保存先**: `~/.config/anaden-studio/history.jsonl`（環境変数 `ANADEN_STUDIO_HISTORY` で上書き可能）。
 - **GUI パネル**: 過去の実行履歴をテーブル一覧表示し、クリックで当時のパラメータや実行サマリを確認可能。
 

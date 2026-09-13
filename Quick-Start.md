@@ -45,6 +45,25 @@ cargo run --bin anaden -- run templates/pipelines/login LoginTapTitlePc --max-it
 cargo run --bin anaden -- ensure-open
 ```
 
+### 1b. デイリールーチンの連続実行（`anaden routine`・Issue #199）
+
+複数 pipeline を1日のルーチンとして順次実行します（定義は
+`templates/routines/<name>.toml`・サンプル `daily.toml` 同梱）。
+
+```bash
+# 定義検証のみ（dry-run・デバイスに触れない）
+cargo run --bin anaden -- routine templates/routines/daily.toml --dry-run
+
+# 実行 + evidence 採取（.omc/logs/{run-id}/ にサマリ・メタデータを永続化）
+cargo run --bin anaden -- routine templates/routines/daily.toml \
+  --evidence-run-id routine-20260914-093000
+```
+
+終了コードは 0=全ステップ完了 / 2=失敗・中断あり / 1=定義読込・検証エラー。
+GUI の戦略タブ末尾「ルーチン」セクションからも同じ実行ができます
+（evidence 採取チェックは既定 ON・Issue #202）。
+引数の詳細は [Tool-Reference](Tool-Reference)。
+
 ### 2. GUI ツール（`anaden-studio`）
 
 ```bash
