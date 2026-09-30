@@ -37,6 +37,7 @@ cargo run --bin anaden -- run templates/pipelines/login LoginTapTitlePc \
 | `--ensure-open-wait-secs <秒>` | `30` | 起動・生存確認待ちタイムアウト |
 | `--recover-launch <bool>` | `true` | NoMatch 連続時のゲーム自動再起動リカバリ |
 | `--recover-nomatch-threshold <回数>` | `5` | 再起動判定の NoMatch 連続回数（`0` で無効） |
+| `--recover-grace-secs <秒>` | `180` | 再起動後の起動猶予 (boot-wait・Issue #210)。この期間は NoMatch streak を数えない（起動途中のゲームを再Killする再起動ストーム防止）。テンプレートがマッチすれば即座に通常動作へ復帰 |
 | `--verify-after-fire <bool>` | `true` | 発火後検証（誠実検証: 発火後に再度キャプチャし、テンプレが残存＝クリック不活性なら FiredUnverified を返す） |
 | `--goal <toml_str>` | なし | インライン TOML でゴール条件を指定（例: `--goal 'name="farm"\n[stop]\nLoopCount={target=50}'`） |
 | `--goal-file <path>` | なし | TOML ファイルからゴール条件を読み込み（`--goal` と排他） |
@@ -84,13 +85,19 @@ on_failure   = "stop"                       # "stop" (既定・残りステッ�
 - 起動保証 (ゲーム未起動なら自動起動・30 秒) は routine 冒頭で 1 回のみ。失敗しても
   warn で継続します (`run` と同じ soft-fail 契約)。
 - 各ステップは `run` と同じ構成で実行します: 誠実検証 (発火後検証) ON・
-  NoMatch 連続 5 回でゲーム再起動リカバリ。
+  NoMatch 連続 5 回でゲーム再起動リカバリ。再起動は Issue #210 対策を含みます:
+  既存ゲームプロセスを終了待ちしてからランチャーを 1 回だけ起動し (二重起動防止)、
+  再起動後 180 秒 (固定・`run` の `--recover-grace-secs` 既定と同値) は NoMatch streak を
+  数えない起動猶予 (boot-wait) に入ります。猶予中もキャプチャは継続し、タイトル
+  テンプレートがマッチすれば即座に通常動作へ復帰します (マッチ = 起動完了のシグナル)。
 - Ctrl+C で routine 全体を協調的キャンセル (実行中ステップはその場で打ち切り・
   サマリは aborted、exit 2)。
 
 **終了コード契約**（`run` と異なるので注意）:
 - `0`: 全ステップが失敗なく実行完了
-- `2`: 失敗ステップあり / 中断（`on_failure=stop`・割り込み・`skipped` ステップあり）
+- `2`: 失敗ステップあり / 中断（`on_failure=stop`・割り込み・`skipped` ステップあり）。
+  MaxIterations 到達かつ一度も発火していないステップ (no_fire) も失敗扱いです
+  (Issue #210 — サイクルを使い切って何も起こせなかったステップを「完了」と報告しない)
 - `1`: routine 読込・検証失敗等のハードエラー
 
 GUI (`anaden-studio`) の戦略タブ末尾「ルーチン」セクションからも実行できます。
