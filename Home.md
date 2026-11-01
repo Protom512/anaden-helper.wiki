@@ -22,8 +22,23 @@ Windows PC 版（AnotherEden.exe）の **アナザーエデン** を自動操作
 | **[[Performance]]** | **実測ベンチに基づく**認識性能・推奨設定・律速対策 |
 | **[[Device-Notes]]** | Windows PC 版の実機情報・座標系・注意点（Android 時代の記録を含む歴史資料） |
 | **[[Design-Decisions]]** | なぜ Rust か、なぜ imageproc か、Lanczos3 スケーリング、720p 基準座標系、Windows API 採用理由 |
-| **[[Future-Ideas]]** | 残課題と構想（戦闘・フリー移動・日替わりデイリーは自動化対象外の判断など） |
+| **[[Future-Ideas]]** | 残課題と構想（戦闘・フリー移動・Vision LLM など。※日替わりデイリーは Daily-Automation-Design として設計済み・実装予定） |
 | **[[review-gate-validation]]** | **review-gate レビュー精度の定量検証 (Issue #76)** — 構造分析 (3軸)・実行基盤・集計ライブラリ・改善 issue #78-#80 |
+
+### デイリー自動化設計 (2026-11, 設計書 v1)
+
+アルテマ攻略wiki 深掘り調査に基づく**観測駆動 FSM** 設計 (マクロ再生ではない)。対象: ねこにっき / ねこの手特急券スキップ周回 / メビウスの迷宮 / 週次交換。実装トラッキング: [Issue #256](https://github.com/Protom512/anaden-helper/issues/256)。
+
+| ページ | 内容 |
+|--------|------|
+| **[[Daily-Automation-Design]]** | 全体設計 — 公式日課週課・リソース経済 (カードキー/特急券/ツブラの玉)・設計原則・フレームワークギャップ |
+| **[[Daily-Automation-ticket-digest]]** | 特急券スキップ周回 (優先度 1 — 戦闘ゼロ・日次価値最大) |
+| **[[Daily-Automation-neko-nikki]]** | ねこにっき (優先度 2 — ヒント73種固定文のテンプレート照合・歩行ナビ) |
+| **[[Daily-Automation-weekly-exchange]]** | ノポウ・ロイヤルカンパニー週次交換 (優先度 3) |
+| **[[Daily-Automation-roguelike]]** | メビウスの迷宮 4層周回 (優先度 4, エピック — ランダムマップ探索制御が新規要求) |
+| **[[Daily-Automation-ui-atlas]]** | UIアトラス — テンプレート (アンカー) 収集仕様 |
+
+データ (機械可読 TOML は wiki リポジトリ `daily-automation-data/` に配置): [ねこにっき ヒント73件](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/nekonikki_hints.toml) / [アナダン天冥対応](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/ad_tenmei.toml) / [移動ルート](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/nav_routes.toml) / [特急券計画雛形](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/ticket_digest_plan.toml)
 
 ### MAA 調査・設計アーキテクチャ（歴史資料）
 
