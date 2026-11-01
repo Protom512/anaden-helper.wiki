@@ -1,0 +1,26 @@
+# ダンジョン (アナダン) のフロア移動グラフ — ad_farm 用
+# スキーマは areas.toml (Daily-Automation-map-data) と共通。
+# 追加要素: floors[] — 各フロアが独立のグラフ (entrance は前フロアの floor_door から)
+#
+# Phase 1 対象: 固定マップの VH メイン AD。ガルレア系 (ランダム分岐) は対象外。
+
+version = 1
+
+[[dungeon]]
+name = "月影の森"
+difficulty = "VH"
+key = "red"
+floors = 3            # [要実機確認] フロア数・宝箱位置は攻略ページと突合
+alignment = "mei"
+map_status = "pending"
+
+[[dungeon]]
+name = "ミグランス城"
+difficulty = "VH"
+key = "red"
+floors = 2
+alignment = "ten"
+map_status = "pending"
+
+# 各ダンジョンの floor グラフ (nodes/edges) は areas.toml と同じ形式で
+# マップ図取得 (M1)後に注釈 (M2) する。アルド天冥 (ミグランス城) を最優先候補とする。

@@ -24,6 +24,7 @@ Tracker: [設計 #247](https://github.com/Protom512/anaden-helper/issues/247) / 
 |---|---|---|---|
 | 日課 | ねこにっき (ヒント→ネコ探索) | 約5分 | pipeline `neko_nikki` → [neko_nikki.md](Daily-Automation-neko-nikki) |
 | 日課 | カードキー消費 (アナダン挑戦) | 約60分 (スキップで短縮可能) | pipeline `ticket_digest` → [ticket_digest.md](Daily-Automation-ticket-digest) |
+| 日課 | カードキー消費 (**通常周回**・ad_farm) | 約60分 | pipeline `ad_farm` (**主系**・自動戦闘+自動移動) → [[Daily-Automation-ad-farm]]。特急券があるときだけ ticket_digest で短縮 |
 | 日課 | 広告視聴で石回収 (10個/日) | 約1分 | pipeline `ad_stone` — **PC版に広告機能があるか要確認** (なければ対象外) |
 | 週課 | 結実の誓約 (顕現ミッション) | 約30分 | 対象だが難度高 (挑戦バトル) — MVP外・後段 |
 | 週次 | ツブラの玉→キー交換 (火曜12時リセット) | 数分 | pipeline `weekly_exchange` → [weekly_exchange.md](Daily-Automation-weekly-exchange) |
@@ -90,10 +91,13 @@ weekly (火曜12時後): weekly_exchange / 結実の誓約 (後段)
 
 ## 7. 実装優先順
 
-1. **ticket_digest** — FSM 最小・戦闘ゼロ・日次価値最大 (キー4本/日相当)。まずここ。
-2. **neko_nikki** — 日次5分の省力化。ヒントテンプレート収集が律速。
-3. **weekly_exchange** — 週1回の小さな対話パイプライン。
-4. **roguelike (メビウス)** — ランダムマップ探索制御という新能力が必要なエピック。別フェーズ。
+**共通レイヤー (自動戦闘 + 自動移動) が全コンテンツの前提** — [[Daily-Automation-ad-farm]] §2 で設計。
+
+1. **ticket_digest** — FSM 最小・戦闘ゼロ。UI 基盤 (アトラス収集・難易度 dialog 分岐) の足場として最初に。
+2. **ad_farm (主系)** — 自動戦闘レイヤー + ダンジョン移動グラフ。特急券に依存しない日次価値の本体。
+3. **neko_nikki** — 戦闘レイヤー (エンカウント) とエリアグラフを ad_farm から流用。
+4. **weekly_exchange** — 週 1 回の小さな対話。
+5. **roguelike (メビウス)** — ランダムマップ探索制御という新能力が必要なエピック。別フェーズ。
 
 ## 8. 検証方法
 

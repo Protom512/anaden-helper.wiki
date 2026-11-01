@@ -21,7 +21,7 @@ Tracker: [実装 umbrella #256](https://github.com/Protom512/anaden-helper/issue
 | 特急券スキップ (ticket_digest) | 不要 | ダンジョンに入らない |
 | 週次交換 (weekly_exchange) | 対象 (次元の狭間 1 マップのみ) | 固定 |
 | メビウスの迷宮 (roguelike) | **非適用** | 毎回ランダム生成 — 事前地図が存在しない (ローグライクの性質そのもの) |
-| AD/異境 (将来) | 参考 | 固定レイアウトなら同じ手法を使える |
+| **アナダン (ad_farm 通常周回)** | **対象** ([[Daily-Automation-ad-farm]]) | 固定マップのメイン AD はフロアグラフ (`dungeons.toml`) で同じ手法。ガルレア系 (ランダム分岐) は対象外 |
 
 ## 3. マップ図の取得手順 (M1)
 
