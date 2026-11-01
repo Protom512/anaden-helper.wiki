@@ -95,3 +95,15 @@ hint_text の収集運用: その日のヒント表示画面を collector で 1 
 4. 保存 → `templates/scenes/<category>_pc/<anchor>.{png,toml}`。
 5. batch confusion matrix で同カテゴリ内の誤対を排除。
 6. `data/*.toml` 側の `template_status` を `collected` に更新。
+
+## 7. 実機収集で判明した注意点 (2026-11-01, E0-E7 スプリント)
+
+- **フィールド HUD は地点バリアントがある**: 町 (メニュー/サブクエ/ブック/にっき/地図 の 5 ボタン列) と
+  ダンジョン入口周辺 (地図/カメラ のみ) で下部 HUD が異なる。`menu_btn` を全地点で使い回せない —
+  **HUD バリアントごとに anchor を分ける** (`menu_btn_town` 等)。§1 の `menu_btn` 行は町バリアントとして扱う。
+- **画像 LLM (VLM) の座標推定をアトラス座標に使ってはならない**: 実機検証で VLM 返却の x 座標が
+  モーダル相座標の疑いがあり生ピクセル座標と食い違った。座標は必ずテンプレート照合
+  (studio / anaden-tool detect) 由来にする。VLM は画面分類のみ。
+- 追加取得済みの実機証跡 (アンカー候補): AD 選択画面 (難易度行・所持カードキー緑 0/9 / 赤 3/5 表示)、
+  戦闘勝利報酬画面 (Congratulations + 天/冥 数値行 + 報酬アイテム列)。生 PNG は
+  `.anaden-run/2026-11-01-e0-e7/` (ローカル)。詳細は [[Daily-Automation-feasibility]]。
