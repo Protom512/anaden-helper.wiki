@@ -1,0 +1,34 @@
+# エリア移動グラフ (ねこにっき歩行ナビの前提データ)
+# スキーマと手順: wiki ページ Daily-Automation-map-data 参照
+#
+# map_status: pending (図未取得) | collected (図取得済) | annotated (グラフ注釈済) | verified (実機検証済)
+# 座標空間: nodes[].x/y と cat_spot.position はマップ図画像上、edges[].actions[].tap はフィールド画面 (1258x708)。
+
+version = 1
+
+[[area]]
+area_id = "baruokee"
+name = "バルオキー"
+era = "現代"
+continent = "ミグレイナ大陸"
+hint_refs = [46]
+map_image = ""
+map_status = "pending"
+entrances = []
+nodes = []
+edges = []
+
+[[area]]
+area_id = "jakotsujima-hebikimadamaku"
+name = "蛇骨島 / 蛇肝ダマク"
+era = "現代"
+continent = "ミグレイナ大陸"
+hint_refs = [52]
+map_image = ""
+map_status = "pending"
+entrances = []
+nodes = []
+edges = []
+
+# 残りエリアは Daily-Automation-map-data §6 の進捗表に従って追加する
+# (高頻度・近場エリアから: バルオキー / 月影の森 / 王都ユニガン / 蛇骨島 4エリア / エルジオン 2エリア ...)

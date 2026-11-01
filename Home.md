@@ -37,6 +37,7 @@ Windows PC 版（AnotherEden.exe）の **アナザーエデン** を自動操作
 | **[[Daily-Automation-weekly-exchange]]** | ノポウ・ロイヤルカンパニー週次交換 (優先度 3) |
 | **[[Daily-Automation-roguelike]]** | メビウスの迷宮 4層周回 (優先度 4, エピック — ランダムマップ探索制御が新規要求) |
 | **[[Daily-Automation-ui-atlas]]** | UIアトラス — テンプレート (アンカー) 収集仕様 |
+| **[[Daily-Automation-map-data]]** | **マップ図の事前取得と移動グラフデータ** — areas.toml スキーマ・73 エリア進捗表 |
 
 データ (機械可読 TOML は wiki リポジトリ `daily-automation-data/` に配置): [ねこにっき ヒント73件](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/nekonikki_hints.toml) / [アナダン天冥対応](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/ad_tenmei.toml) / [移動ルート](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/nav_routes.toml) / [特急券計画雛形](https://raw.githubusercontent.com/wiki/Protom512/anaden-helper/daily-automation-data/ticket_digest_plan.toml)
 
