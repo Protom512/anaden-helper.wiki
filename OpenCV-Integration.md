@@ -1,5 +1,7 @@
 # OpenCV統合判断（opencv crate vs 純Rust自前実装）
 
+> **現況メモ (2026-11-14)**: 本ページの「現状 SSE のみ」は過去の記録です。純 Rust の `CcoeffVisionEngine` が実装済みで `SseVisionEngine` と並存しています (`crates/anaden-vision/src/ccoeff.rs:12`, `impl VisionEngine` :208, `engine.rs:14`)。`opencv` crate への依存・`vision-opencv` feature は現行 Cargo.toml に存在しません (grep 0 hit)。「主軸は opencv crate」は当初判断として過去形で読むこと。現行パイプラインは ROI を全面使用しています。
+
 anaden-vision のテンプレートマッチを「imageproc の SSE Normalized のみ」から抜け出し、MAA と同等の **TM_CCOEFF_NORMED（輝度・コントラスト不変）** に移行するための採用判断をまとめたページです。結論は **ハイブリッド構成** です。
 
 > このページでわかること

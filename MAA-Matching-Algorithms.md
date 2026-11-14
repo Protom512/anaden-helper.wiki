@@ -1,5 +1,7 @@
 # MAAのマッチングアルゴリズム（CCOEFF・マスク・FFT・色数え）
 
+> **現況メモ (2026-11-14)**: 本ページの「anaden は SSE のみ」は過去の記録です。純 Rust `CcoeffVisionEngine` 実装済み (`crates/anaden-vision/src/ccoeff.rs:12`)。opencv crate 依存は現行 Cargo.toml に存在しません。本ページは MAA 側の技法解体と移植方針の記録として読むこと。
+
 MAA（MaaAssistantArknights）のテンプレートマッチングは、単一のアルゴリズム `cv::TM_CCOEFF_NORMED` を固定採用しつつ、マスクの有無と密度に応じて **FFT / スパース直積算 / OpenCV** の3経路を切り替えることで、精度と速度を両立しています。さらに HSV/RGB の色数え上げによる **F1 スコア** を形状マッチ結果に掛け合わせ、輝度だけでは区別できない色相の違いを補います。このページでは MAA のマッチング中核（`Matcher.cpp`, `MaskedCcoeffMatcher.cpp`）の技法を解体し、anaden が現状持つ SSE（SumOfSquaredErrorsNormalized）方式との差分と Rust への移植方針を示します。
 
 **このページでわかること**

@@ -17,7 +17,6 @@ PC 版（Windows / AnotherEden.exe）の E2E テスト（`pc_*_templates_match_r
 | `templates/captures/title_pc_probe.png` | **タイトル画面**（"Tap to Start" 表示中・ロード前）。右下に version 帯、左上にロゴ角マーク | ✅ 取得済（PR #93 でコールドスタート基盤整備） |
 | `templates/captures/field_pc_probe.png` | **フィールド HUD 画面**（ゲーム内フィールド・HUD 表示中） | ✅ 取得済（参考規範） |
 | `templates/captures/menu_pc_probe.png` | **トップレベルメニュー**（7 アイコン bottom bar 表示中） | ✅ 取得済（参考規範） |
-| `templates/captures/exit_pc_probe_with_datatransfer.png` | **タイトル終了・引継ぎダイアログ画面** | ✅ 取得済 |
 
 ## 取得手順（各 probe 共通）
 
@@ -48,7 +47,7 @@ PC 版（Windows / AnotherEden.exe）の E2E テスト（`pc_*_templates_match_r
 
 ## title_pc プローブ取得後の追加ステップ（Issue #13 受け入れ）
 
-`title_pc` の ROI（`version_label` `[1046,668,112,28]` / `title_logo_corner` `[140,60,60,60]`）は現状 **20:9 キャプチャからの暫定マーカ**。プローブ取得後、実測 conf が 0.80 未満なら RAW 1258×708 空間で再導出する:
+`title_pc` の ROI は **RAW 1258×708 空間で再導出済み** (#208/#210 系 anchor 切替コミット): `version_label` `[8, 2, 138, 20]` / `title_logo_corner` `[604, 223, 160, 180]` (ともに `templates/scenes/title_pc/*.toml`、threshold 0.80)。2026-11-14 時点の正:
 
 ```bash
 cargo run --release -p anaden-vision --example analyze_title_regions -- \

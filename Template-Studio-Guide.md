@@ -113,7 +113,7 @@ flowchart TD
 
 左パネル「保存」セクションで下記を設定します:
 
-- **テンプレート名**（`tpl_name`, 既定 `template_01`）
+- **テンプレート名**（`tpl_name`, 既定 `MyFirstTapPc`）
 - **状態**（コンボボックス `STATE_OPTIONS`: `title` / `field` / `loading` / `battle` / `fishing` / `menu` / `dialog` / `unknown`）（`app.rs:27-36`）
 - **保存先ディレクトリ**（既定 `./templates/scenes`）は「📁 保存先変更」で切替可能（`app.rs:119`）
 
@@ -126,7 +126,7 @@ flowchart TD
 - 識別力評価があれば `(own_min + other_max) / 2` を **0.5〜0.99** にクランプ
 - 識別力評価がなければ `0.9`
 
-`method` は現状固定で `"sse"` です。
+`method` の既定は `"ccoeff"` です（`app_state_core.rs` `enum EngineKind { Sse, #[default] Ccoeff }`、テストで pin 済み）。GUI の保存は `self.engine_kind.method_str()` を書き出すため `"sse"` も選択できます。
 
 ### 生成されるファイル
 
@@ -142,7 +142,7 @@ PNG 配置は既存 `TemplateStore` 互換（**ディレクトリ名 = 状態**�
 ### TOML 形式例
 
 ```toml
-name = "template_01"
+name = "MyFirstTapPc"
 state = "title"
 threshold = 0.9
 
@@ -165,7 +165,7 @@ method = "sse"
 | `roi.width` | u32 | 矩形の幅 |
 | `roi.height` | u32 | 矩形の高さ |
 | `threshold` | f32 | マッチ判定閾値。保存時に識別力があれば `(own_min+other_max)/2` を 0.5〜0.99 にクランプ、なければ `0.9`。f32 の丸めで `0.9` が `0.8999999...` のように展開されることがある |
-| `method` | String | 認識方式。現状 `"sse"`。将来 `"ccoeff"` を想定 |
+| `method` | String | 認識方式。`"ccoeff"`（既定）または `"sse"` |
 
 > **注意点** — 保存した TOML の `threshold` が `0.8999999...` になるのは f32→TOML 展開の丸めによるものです（`library.rs:135-136` テストコメント）。不具合ではなく仕様で、閾値判定は数値で行われるため読込側に問題はありません。
 

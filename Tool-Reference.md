@@ -6,11 +6,13 @@
 
 ## 1. `anaden`（メイン CLI）
 
-4つのサブコマンドを持ちます:
+6つのサブコマンドを持ちます (`crates/anaden-cli/src/template_tool.rs` の `enum Commands`):
 - `run`: 宣言的パイプラインを Windows PC 上でライブ実行（`PipelineDriver` 駆動・Win32 キャプチャ/入力）
 - `routine`: 複数パイプラインを1日のルーチンとして連続実行（Issue #199・後述）
 - `ensure-open`: ゲームの起動・前景化状態を確認し、未起動なら起動する（CI gate）
 - `launch`: 無条件起動（リカバリ用途）
+- `plan-tenmei`: 天命（PlanTenmei）計画生成
+- `plan-expand`: 計画の展開（PlanExpand）
 
 かつて存在した `legacy`（旧 Orchestrator ループ）と `--target android` / `--capture scrcpy` /
 ADB 系オプションは Issue #188 で削除されました。
@@ -40,6 +42,11 @@ cargo run --bin anaden -- run templates/pipelines/login LoginTapTitlePc \
 | `--recover-grace-secs <秒>` | `180` | 再起動後の起動猶予 (boot-wait・Issue #210)。この期間は NoMatch streak を数えない（起動途中のゲームを再Killする再起動ストーム防止）。テンプレートがマッチすれば即座に通常動作へ復帰 |
 | `--verify-after-fire <bool>` | `true` | 発火後検証（誠実検証: 発火後に再度キャプチャし、テンプレが残存＝クリック不活性なら FiredUnverified を返す） |
 | `--goal <toml_str>` | なし | インライン TOML でゴール条件を指定（例: `--goal 'name="farm"\n[stop]\nLoopCount={target=50}'`） |
+| `--max-recovery-attempts <回数>` | `5` | リカバリ（再起動）サイクルの上限 (`DEFAULT_MAX_RECOVERY_ATTEMPTS`) |
+| `--jitter` | なし | クリック座標にジッターを載せる |
+| `--jitter-seed <u64>` | なし | ジッターのシード固定（再現実験用） |
+| `--report-file <path>` | なし | 実行レポートの書き出し先を指定 |
+| `--no-persist` | なし | `.anaden-run/` への成果物永続化を止める |
 | `--goal-file <path>` | なし | TOML ファイルからゴール条件を読み込み（`--goal` と排他） |
 | `--evidence-run-id <run_id>` | なし | UC-2 E2E 証跡採取（生ログ・各サイクルスクショ・メタデータを `.omc/logs/{run-id}/` に永続化） |
 
@@ -117,8 +124,9 @@ cargo run --bin anaden -- ensure-open [--wait-secs <secs>]
 | オプション | デフォルト | 説明 |
 |-----------|-----------|------|
 | `--wait-secs <secs>` | `30` | 起動・前景化待ちのタイムアウト秒数 |
+| `--readiness <bool>` | `true` | 起動後の生存確認（TCP ソケット/フレーム変化）を行う |
 
-**終了コード契約（run とは異なる）**: AlreadyOpen / Launched → `0`（成功）・Timeout → `2`（gate 失敗）・ハードエラー → `1`。`run` は Timeout を soft warn として継続するが、本サブコマンドは非ゼロ終了します。
+**終了コード契約（run とは異なる）**: AlreadyOpen / Launched → `0`（成功）・Timeout → `2`（gate 失敗）・ハードエラー → `1`・**NotReady → `3`**（`contract.rs:11` `EXIT_NOT_READY`。splash-hang 検出 = フレーム不変かつ TCP ソケット 0 で fail-closed、`main.rs:600`）。非ゼロ = timeout と短絡しないこと — CI gate は `3` を明示扱いすること。`run` は Timeout を soft warn として継続するが、本サブコマンドは非ゼロ終了します。
 
 ### `anaden launch` — 無条件起動
 
